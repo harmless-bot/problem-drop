@@ -243,22 +243,6 @@ body {
   overflow: hidden;
 }
 
-.footer {
-  margin-top: 16px;
-  text-align: center;
-}
-
-.footer-link {
-  font-size: 13px;
-  color: #6b7280;
-  text-decoration: none;
-}
-
-.footer-link:hover {
-  color: #111827;
-  text-decoration: underline;
-}
-
 @media (min-width: 640px) {
   .card {
     padding: 30px 28px;
