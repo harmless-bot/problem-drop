@@ -1,23 +1,24 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import multer from 'multer';
 import {
-  UPLOADS_DIR,
   addSubmission,
   deleteSubmission,
+  getPhotoPathOrUrl,
   listSubmissions,
 } from './lib/store.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-try {
-  process.loadEnvFile(path.join(__dirname, '.env'));
-} catch (err) {
-  if (err.code !== 'ENOENT') {
-    console.warn('Warning: failed to load .env:', err.message);
+if (!process.env.VERCEL) {
+  try {
+    process.loadEnvFile(path.join(__dirname, '.env'));
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.warn('Warning: failed to load .env:', err.message);
+    }
   }
 }
 
@@ -25,30 +26,11 @@ const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'admin123';
 const WEBHOOK_URL = (process.env.WEBHOOK_URL || '').trim();
 
-await fs.mkdir(UPLOADS_DIR, { recursive: true });
-
-const ALLOWED_MIME_EXT = {
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-  'image/gif': '.gif',
-  'image/heic': '.heic',
-  'image/heif': '.heif',
-};
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
-  filename: (_req, file, cb) => {
-    const ext = ALLOWED_MIME_EXT[file.mimetype] || path.extname(file.originalname || '').slice(0, 8) || '.img';
-    cb(null, `${Date.now()}-${crypto.randomUUID()}${ext}`);
-  },
-});
-
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: {
     files: 5,
-    fileSize: 10 * 1024 * 1024, // 10MB per photo
+    fileSize: 10 * 1024 * 1024,
   },
   fileFilter: (_req, file, cb) => {
     if (file.mimetype && file.mimetype.startsWith('image/')) {
@@ -66,7 +48,6 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '100kb' }));
 
-// Simple rate limiter for public submissions
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_MAX_REQUESTS = 20;
 const rateBuckets = new Map();
@@ -95,7 +76,11 @@ function safeComparePasscode(candidate) {
 }
 
 function getPasscodeFromReq(req) {
-  return req.get('x-admin-passcode') || (typeof req.query.passcode === 'string' ? req.query.passcode : '') || '';
+  return (
+    req.get('x-admin-passcode') ||
+    (typeof req.query.passcode === 'string' ? req.query.passcode : '') ||
+    ''
+  );
 }
 
 function requireAdmin(req, res, next) {
@@ -133,14 +118,6 @@ function escapeCsvCell(value) {
   return str;
 }
 
-async function cleanupUploadedFiles(files) {
-  for (const file of files || []) {
-    if (file?.path) {
-      await fs.unlink(file.path).catch(() => {});
-    }
-  }
-}
-
 // Public routes
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
@@ -154,22 +131,21 @@ app.post('/api/submissions', (req, res, next) => {
 
   upload.array('photos', 5)(req, res, async (uploadErr) => {
     if (uploadErr) {
-      await cleanupUploadedFiles(req.files);
       if (uploadErr.code === 'LIMIT_FILE_SIZE') {
         return res.status(400).json({ error: 'Each photo must be 10MB or smaller.' });
       }
       if (uploadErr.code === 'LIMIT_FILE_COUNT' || uploadErr.code === 'LIMIT_UNEXPECTED_FILE') {
         return res.status(400).json({ error: 'You can attach up to 5 photos.' });
       }
-      return res.status(uploadErr.statusCode || 400).json({ error: uploadErr.message || 'Invalid upload.' });
+      return res
+        .status(uploadErr.statusCode || 400)
+        .json({ error: uploadErr.message || 'Invalid upload.' });
     }
 
     try {
       const body = req.body || {};
 
-      // Silent honeypot
       if (typeof body.website === 'string' && body.website.trim().length > 0) {
-        await cleanupUploadedFiles(req.files);
         return res.status(201).json({
           id: crypto.randomUUID(),
           refCode: 'PRB-000',
@@ -179,22 +155,13 @@ app.post('/api/submissions', (req, res, next) => {
 
       const problem = typeof body.problem === 'string' ? body.problem.trim() : '';
       if (problem.length < 3) {
-        await cleanupUploadedFiles(req.files);
         return res.status(400).json({ error: 'Please describe your problem before submitting.' });
       }
       if (problem.length > 5000) {
-        await cleanupUploadedFiles(req.files);
         return res.status(400).json({ error: 'Please keep your description under 5000 characters.' });
       }
 
-      const photos = (req.files || []).map((f) => ({
-        filename: f.filename,
-        originalName: (f.originalname || 'photo').slice(0, 120),
-        mimeType: f.mimetype,
-        size: f.size,
-      }));
-
-      const submission = await addSubmission({ problem, photos });
+      const submission = await addSubmission({ problem, files: req.files || [] });
       notifyWebhook(submission);
 
       return res.status(201).json({
@@ -203,7 +170,6 @@ app.post('/api/submissions', (req, res, next) => {
         createdAt: submission.createdAt,
       });
     } catch (err) {
-      await cleanupUploadedFiles(req.files);
       return next(err);
     }
   });
@@ -230,17 +196,23 @@ app.get('/api/admin/submissions', requireAdmin, async (_req, res, next) => {
   }
 });
 
-app.get('/api/admin/uploads/:filename', requireAdmin, (req, res) => {
-  const safeName = path.basename(req.params.filename || '');
-  if (!safeName || safeName !== req.params.filename) {
-    return res.status(400).json({ error: 'Invalid filename.' });
-  }
-  const fullPath = path.join(UPLOADS_DIR, safeName);
-  return res.sendFile(fullPath, (err) => {
-    if (err && !res.headersSent) {
-      res.status(404).json({ error: 'Photo not found.' });
+app.get('/api/admin/uploads/:filename', requireAdmin, async (req, res, next) => {
+  try {
+    const target = await getPhotoPathOrUrl(req.params.filename);
+    if (!target) {
+      return res.status(404).json({ error: 'Photo not found.' });
     }
-  });
+    if (target.type === 'url') {
+      return res.redirect(302, target.value);
+    }
+    return res.sendFile(target.value, (err) => {
+      if (err && !res.headersSent) {
+        res.status(404).json({ error: 'Photo not found.' });
+      }
+    });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 app.delete('/api/admin/submissions/:id', requireAdmin, async (req, res, next) => {
@@ -288,6 +260,10 @@ app.use((err, _req, res, _next) => {
   res.status(status).json({ error: status >= 500 ? 'Internal server error.' : err.message });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+  });
+}
+
+export default app;
