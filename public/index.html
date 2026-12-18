@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Share a Problem</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <div class="card">
+        <div id="formSection">
+          <h1 class="title">Share a Problem</h1>
+          <p class="subtitle">
+            Facing a problem in daily life, work, study, or tech where software or AI can help? Write it in English, Hinglish, Hindi, or any language.
+          </p>
+
+          <form id="problemForm" novalidate>
+            <div class="hp-field" aria-hidden="true">
+              <input type="text" id="websiteField" name="website" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <div class="field">
+              <label for="problemInput" class="label">What problem are you facing?</label>
+              <textarea
+                id="problemInput"
+                name="problem"
+                class="textarea"
+                rows="6"
+                maxlength="5000"
+                required
+                placeholder="Write your problem here (e.g. Roz goals banata hu par time track nahi hota...)"
+              ></textarea>
+            </div>
+
+            <div class="field">
+              <label for="photoInput" class="label">Photos <span class="optional">(optional, up to 5)</span></label>
+              <label class="upload-box" for="photoInput" id="uploadBox">
+                <input
+                  type="file"
+                  id="photoInput"
+                  name="photos"
+                  accept="image/*"
+                  multiple
+                  hidden
+                />
+                <span class="upload-title">Tap to add photos</span>
+                <span class="upload-hint">Screenshots or camera photos · Max 10MB each</span>
+              </label>
+              <div class="preview-grid" id="previewGrid" hidden></div>
+            </div>
+
+            <div class="error-msg" id="errorMsg" role="alert" hidden></div>
+
+            <button type="submit" class="btn-primary" id="submitBtn">Submit</button>
+          </form>
+        </div>
+
+        <div id="successSection" class="success-box" hidden>
+          <div class="check-circle" aria-hidden="true">✓</div>
+          <h2 class="success-title">Submitted</h2>
+          <p class="success-text">
+            Thanks for sharing. We’ll read your problem and see how software or AI can solve it.
+          </p>
+          <button type="button" class="btn-secondary" id="anotherBtn">Submit another problem</button>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <a href="/inbox" class="footer-link">Team Inbox</a>
+      </footer>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

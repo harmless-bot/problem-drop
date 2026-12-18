@@ -1,0 +1,15 @@
+{
+  "name": "problem-drop",
+  "version": "1.0.0",
+  "description": "Mobile-first and desktop-optimized form to collect real-world tech, life, and work problems for software/AI/CSE projects, with a team inbox dashboard.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.5.0"
+  }
+}

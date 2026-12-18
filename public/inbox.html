@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Team Inbox</title>
+    <link rel="stylesheet" href="/inbox.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="header">
+        <div class="header-left">
+          <h1 class="heading">Team Inbox</h1>
+          <span class="count-pill" id="countPill" hidden>0</span>
+        </div>
+        <div class="header-actions">
+          <a href="/" class="btn btn-secondary">← Form</a>
+          <button type="button" class="btn btn-secondary" id="logoutBtn" hidden>Lock</button>
+        </div>
+      </header>
+
+      <main id="authGate" class="gate">
+        <div class="card gate-card">
+          <h2 class="gate-title">Enter Passcode</h2>
+          <form id="loginForm" class="gate-form" novalidate>
+            <input
+              type="password"
+              id="passcodeInput"
+              class="input"
+              placeholder="Admin passcode"
+              autocomplete="current-password"
+              required
+            />
+            <div class="error-msg" id="loginError" role="alert" hidden></div>
+            <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Unlock</button>
+          </form>
+        </div>
+      </main>
+
+      <main id="dashboard" hidden>
+        <div class="toolbar">
+          <input
+            type="search"
+            id="searchInput"
+            class="input"
+            placeholder="Search submissions..."
+            aria-label="Search submissions"
+          />
+          <button type="button" class="btn btn-secondary" id="refreshBtn">Refresh</button>
+          <button type="button" class="btn btn-primary" id="exportCsvBtn">Export CSV</button>
+        </div>
+
+        <section id="submissionsList" class="list" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <script src="/inbox.js"></script>
+  </body>
+</html>
