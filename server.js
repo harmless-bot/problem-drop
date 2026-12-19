@@ -92,11 +92,15 @@ function requireAdmin(req, res, next) {
 
 function notifyWebhook(submission) {
   if (!WEBHOOK_URL) return;
+  const contactLine = [submission.name, submission.contact].filter(Boolean).join(' · ');
   const summary = [
     `New Problem [${submission.refCode}]`,
+    contactLine ? `From: ${contactLine}` : null,
     `Photos: ${submission.photos.length}`,
     submission.problem.slice(0, 600),
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
@@ -161,7 +165,15 @@ app.post('/api/submissions', (req, res, next) => {
         return res.status(400).json({ error: 'Please keep your description under 5000 characters.' });
       }
 
-      const submission = await addSubmission({ problem, files: req.files || [] });
+      const name = typeof body.name === 'string' ? body.name.trim() : '';
+      const contact = typeof body.contact === 'string' ? body.contact.trim() : '';
+
+      const submission = await addSubmission({
+        problem,
+        name,
+        contact,
+        files: req.files || [],
+      });
       notifyWebhook(submission);
 
       return res.status(201).json({
@@ -230,11 +242,18 @@ app.delete('/api/admin/submissions/:id', requireAdmin, async (req, res, next) =>
 app.get('/api/admin/export.csv', requireAdmin, async (_req, res, next) => {
   try {
     const { items } = await listSubmissions();
-    const headers = ['refCode', 'problem', 'photoCount', 'createdAt'];
+    const headers = ['refCode', 'name', 'contact', 'problem', 'photoCount', 'createdAt'];
     const lines = [headers.join(',')];
     for (const item of items) {
       lines.push(
-        [item.refCode, item.problem, (item.photos || []).length, item.createdAt]
+        [
+          item.refCode,
+          item.name || '',
+          item.contact || '',
+          item.problem,
+          (item.photos || []).length,
+          item.createdAt,
+        ]
           .map(escapeCsvCell)
           .join(',')
       );

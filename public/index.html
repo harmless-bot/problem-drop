@@ -7,6 +7,12 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
+    <div class="bg-canvas" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
     <main class="container">
       <div class="card">
         <div id="formSection">
@@ -26,7 +32,7 @@
                 id="problemInput"
                 name="problem"
                 class="textarea"
-                rows="6"
+                rows="5"
                 maxlength="5000"
                 required
                 placeholder="Write your problem here (e.g. Roz goals banata hu par time track nahi hota...)"
@@ -50,6 +56,38 @@
               <div class="preview-grid" id="previewGrid" hidden></div>
             </div>
 
+            <div class="contact-block">
+              <div class="contact-grid">
+                <div class="field field-compact">
+                  <label for="nameInput" class="label">Your Name <span class="optional">(optional)</span></label>
+                  <input
+                    type="text"
+                    id="nameInput"
+                    name="name"
+                    class="input"
+                    maxlength="100"
+                    autocomplete="name"
+                    placeholder="e.g. Rohan"
+                  />
+                </div>
+
+                <div class="field field-compact">
+                  <label for="contactInput" class="label">WhatsApp / Phone / Contact <span class="optional">(optional)</span></label>
+                  <input
+                    type="text"
+                    id="contactInput"
+                    name="contact"
+                    class="input"
+                    maxlength="150"
+                    placeholder="WhatsApp, call no., email, or IG"
+                  />
+                </div>
+              </div>
+              <p class="contact-hint">
+                Leave your contact so we can inform you if we build the app and invite you to test it.
+              </p>
+            </div>
+
             <div class="error-msg" id="errorMsg" role="alert" hidden></div>
 
             <button type="submit" class="btn-primary" id="submitBtn">Submit</button>
@@ -60,7 +98,7 @@
           <div class="check-circle" aria-hidden="true">✓</div>
           <h2 class="success-title">Submitted</h2>
           <p class="success-text">
-            Thanks for sharing. We’ll read your problem and see how software or AI can solve it.
+            Thanks for sharing! We’ll read your problem and reach out if we build a solution for you to test.
           </p>
           <button type="button" class="btn-secondary" id="anotherBtn">Submit another problem</button>
         </div>

@@ -5,6 +5,8 @@ const formSection = document.getElementById('formSection');
 const successSection = document.getElementById('successSection');
 const form = document.getElementById('problemForm');
 const problemInput = document.getElementById('problemInput');
+const nameInput = document.getElementById('nameInput');
+const contactInput = document.getElementById('contactInput');
 const photoInput = document.getElementById('photoInput');
 const previewGrid = document.getElementById('previewGrid');
 const errorMsg = document.getElementById('errorMsg');
@@ -97,6 +99,8 @@ form.addEventListener('submit', async (e) => {
   try {
     const fd = new FormData();
     fd.append('problem', text);
+    fd.append('name', nameInput.value.trim());
+    fd.append('contact', contactInput.value.trim());
     fd.append('website', websiteField.value);
     for (const file of selectedFiles) {
       fd.append('photos', file);
@@ -112,6 +116,8 @@ form.addEventListener('submit', async (e) => {
     }
 
     problemInput.value = '';
+    nameInput.value = '';
+    contactInput.value = '';
     selectedFiles = [];
     renderPreviews();
     formSection.hidden = true;

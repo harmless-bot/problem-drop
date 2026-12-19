@@ -73,7 +73,9 @@ function renderList() {
     ? state.items.filter(
         (item) =>
           (item.problem || '').toLowerCase().includes(q) ||
-          (item.refCode || '').toLowerCase().includes(q)
+          (item.refCode || '').toLowerCase().includes(q) ||
+          (item.name || '').toLowerCase().includes(q) ||
+          (item.contact || '').toLowerCase().includes(q)
       )
     : state.items;
 
@@ -124,6 +126,27 @@ function renderList() {
 
     top.append(meta, delBtn);
     card.appendChild(top);
+
+    if (item.name || item.contact) {
+      const contactBar = document.createElement('div');
+      contactBar.className = 'contact-bar';
+
+      if (item.name) {
+        const namePill = document.createElement('span');
+        namePill.className = 'contact-pill';
+        namePill.textContent = `Name: ${item.name}`;
+        contactBar.appendChild(namePill);
+      }
+
+      if (item.contact) {
+        const contactPill = document.createElement('span');
+        contactPill.className = 'contact-pill contact-pill-accent';
+        contactPill.textContent = `Contact: ${item.contact}`;
+        contactBar.appendChild(contactPill);
+      }
+
+      card.appendChild(contactBar);
+    }
 
     const p = document.createElement('p');
     p.className = 'problem-text';
